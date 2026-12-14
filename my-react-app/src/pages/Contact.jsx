@@ -6,7 +6,7 @@ export default function Contact() {
   return (
     <div className="prose">
       <h1>Contact</h1>
-      <p className="lead">I’m looking for software and hardware engineering roles. Email is the quickest way to reach me.</p>
+      <p className="lead">I’m looking for software engineering roles. Email is the quickest way to reach me.</p>
       <ul className="contacts">
         {contacts.map((c) => (
           <li key={c.label}>

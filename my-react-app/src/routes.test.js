@@ -9,7 +9,7 @@ test("home shows the menu and the portrait", () => {
   visit("/");
   const menu = screen.getByRole("navigation", { name: "Main" });
   pages.forEach((p) => expect(menu).toHaveTextContent(p.label));
-  expect(screen.getByAltText("Andrew Nong at the gym")).toBeInTheDocument();
+  expect(screen.getByAltText("Andrew Nong in a black blazer and glasses")).toBeInTheDocument();
 });
 
 test("projects page lists every project with its link", () => {

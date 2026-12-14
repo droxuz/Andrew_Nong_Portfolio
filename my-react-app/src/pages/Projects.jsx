@@ -6,7 +6,7 @@ export default function Projects() {
   return (
     <div className="prose prose--wide">
       <h1>Projects</h1>
-      <p className="lead">Six builds, from FPGA hardware to live web apps.</p>
+      <p className="lead">Some projects that I have worked on</p>
       <ul className="projects">
         {projects.map((p) => (
           <li key={p.name} className="project">

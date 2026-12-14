@@ -26,11 +26,9 @@ export default function Layout() {
             {pages.map((p) => (
               <li key={p.path}>
                 <NavLink className="menu__link" to={p.path}>
+                  <span className="menu__label">{p.label}</span>
+                  {isHome && <span className="menu__hint">{p.hint}</span>}
                   <span className="menu__line" aria-hidden="true" />
-                  <span className="menu__text">
-                    <span className="menu__label">{p.label}</span>
-                    {isHome && <span className="menu__hint">{p.hint}</span>}
-                  </span>
                 </NavLink>
               </li>
             ))}

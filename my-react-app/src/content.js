@@ -1,4 +1,4 @@
-import portrait from "./Elements/web/gym_photo.jpg";
+import portrait from "./Elements/web/portrait_cutout.webp";
 import snowboard from "./Elements/web/mslm_snowboarding.jpg";
 import porsche from "./Elements/web/porsche_rennsport.jpg";
 import food from "./Elements/web/good_eats.jpg";
@@ -12,9 +12,9 @@ import powderPredictor from "./Elements/PowderPredictorImage.png";
 
 export const profile = {
   name: "Andrew Nong",
-  role: "Software engineering student at York University, building across hardware and the web.",
+  role: "Software engineering student at York University - Currently",
   location: "Toronto, Ontario",
-  portrait: { src: portrait, alt: "Andrew Nong at the gym" },
+  portrait: { src: portrait, alt: "Andrew Nong in suit" },
 };
 
 // The menu and its order. `hint` is the one line shown under each label on the home page.
@@ -109,5 +109,5 @@ export const projects = [
 export const contacts = [
   { label: "Email", value: "andrewnong54@gmail.com", href: "mailto:andrewnong54@gmail.com?subject=Portfolio%20inquiry" },
   { label: "GitHub", value: "github.com/droxuz", href: "https://github.com/droxuz" },
-  { label: "LinkedIn", value: "in/andrew-nong-yorku", href: "https://www.linkedin.com/in/andrew-nong-yorku" },
+  { label: "LinkedIn", value: "in/andrew-nong-yorku", href: "https://www.linkedin.com/in/andrew-nong/" },
 ];

@@ -60,13 +60,13 @@ a:hover {
 /* ---------- frame ---------- */
 
 .site {
-  /* Left padding of the menu column. The menu line starts at the window edge and, when idle,
-     spans exactly this padding, so every label lines up with the name above it. Declared here,
-     not on :root, so --line-idle recalculates wherever --rail-pad changes. */
+  /* --rail-pad: left padding of the menu column. Each menu line starts at the window edge, runs
+     under its label and --line-tail past the widest one, and reaches --line-reach further when
+     its item is hovered or current. */
   --rail-pad: 40px;
-  --line-gap: 16px;
-  --line-idle: calc(var(--rail-pad) - var(--line-gap));
-  --line-open: 72px;
+  --line-tail: 40px;
+  --line-reach: 32px;
+  --tilt: -12deg;
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   min-height: 100vh;
@@ -74,8 +74,9 @@ a:hover {
 
 .site--home {
   --rail-pad: 64px;
-  --line-open: 144px;
-  grid-template-columns: minmax(440px, 44%) minmax(0, 1fr);
+  --line-tail: 72px;
+  --line-reach: 64px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
 }
 
 .rail {
@@ -129,14 +130,16 @@ a:hover {
   margin: 0;
 }
 
-/* ---------- menu: the line grows out from the window edge ---------- */
+/* ---------- menu: a line under every item, a slanted highlight on the chosen one ---------- */
 
 .menu ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: 10px;
+  /* As wide as the widest item, so every line ends at the same point. */
+  width: fit-content;
 }
 
 .site--home .menu {
@@ -146,45 +149,54 @@ a:hover {
 }
 
 .site--home .menu ul {
-  gap: 28px;
+  gap: 32px;
 }
 
 .menu__link {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: var(--line-gap);
-  align-items: center;
+  position: relative;
+  display: block;
   margin-left: calc(-1 * var(--rail-pad));
-  padding: 4px 0;
+  padding: 4px var(--line-tail) 10px var(--rail-pad);
   color: var(--ink);
   text-decoration: none;
 }
 
-.menu__text {
-  display: contents;
-}
-
-.menu__line {
-  grid-row: 1;
-  width: var(--line-idle);
-  height: 2px;
-  background: var(--rule);
-  transition: width 280ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 200ms;
-}
-
 .menu__label {
-  grid-row: 1;
-  grid-column: 2;
+  position: relative;
+  z-index: 0;
+  display: inline-block;
   font-size: 18px;
   font-weight: 500;
-  transition: color 200ms;
+  transition: color 160ms;
+}
+
+/* The highlight: a slanted block that wipes in behind the label. */
+.menu__label::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -0.3em;
+  background: var(--accent);
+  transform: skewX(var(--tilt)) scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .menu__hint {
-  grid-row: 2;
-  grid-column: 2;
+  display: block;
+  margin-top: 2px;
   font-size: 15px;
   color: var(--muted);
+}
+
+.menu__line {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--rule);
+  transition: width 280ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 200ms;
 }
 
 .site--home .menu__label {
@@ -194,17 +206,23 @@ a:hover {
   letter-spacing: -0.025em;
 }
 
-.menu__link:hover .menu__line,
-.menu__link:focus-visible .menu__line,
-.menu__link.active .menu__line {
-  width: var(--line-open);
-  background: var(--accent);
-}
-
 .menu__link:hover .menu__label,
 .menu__link:focus-visible .menu__label,
 .menu__link.active .menu__label {
-  color: var(--accent);
+  color: var(--white);
+}
+
+.menu__link:hover .menu__label::before,
+.menu__link:focus-visible .menu__label::before,
+.menu__link.active .menu__label::before {
+  transform: skewX(var(--tilt)) scaleX(1);
+}
+
+.menu__link:hover .menu__line,
+.menu__link:focus-visible .menu__line,
+.menu__link.active .menu__line {
+  width: calc(100% + var(--line-reach));
+  background: var(--accent);
 }
 
 .menu__link:focus-visible {
@@ -214,17 +232,34 @@ a:hover {
 /* ---------- home ---------- */
 
 .portrait {
-  margin: 0;
-  height: 100vh;
   position: sticky;
   top: 0;
+  height: 100vh;
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* A pale slanted panel behind the cutout, echoing the menu highlight. */
+.portrait::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 18%;
+  right: 8%;
+  height: 74%;
+  background: #e3e8f6;
+  transform: skewX(var(--tilt));
+  transform-origin: bottom;
 }
 
 .portrait img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 55% 30%;
+  position: relative;
+  width: min(100%, 86vh);
+  height: auto;
+  filter: saturate(0.75);
 }
 
 /* ---------- inner pages ---------- */
@@ -415,7 +450,8 @@ a:hover {
   }
 
   .site--home .rail {
-    --line-open: 72px;
+    --line-tail: 40px;
+    --line-reach: 32px;
     gap: 40px;
     padding-top: 32px;
     padding-bottom: 40px;
@@ -434,11 +470,16 @@ a:hover {
   }
 
   .portrait {
-    position: static;
-    height: 78vh;
+    position: relative;
+    height: auto;
+    padding-top: 24px;
   }
 
-  /* Inner pages: the menu becomes one row, and the line sits under the current page. */
+  .portrait img {
+    width: min(100%, 520px);
+  }
+
+  /* Inner pages: the menu becomes one row, each item underlined edge to edge. */
   .site:not(.site--home) .rail__role,
   .site:not(.site--home) .rail__foot {
     display: none;
@@ -451,22 +492,10 @@ a:hover {
 
   .site:not(.site--home) .menu__link {
     margin-left: 0;
-    grid-template-columns: 1fr;
-    row-gap: 4px;
+    padding: 4px 0 8px;
   }
 
-  .site:not(.site--home) .menu__line {
-    grid-row: 2;
-    width: 0;
-  }
-
-  .site:not(.site--home) .menu__label {
-    grid-column: 1;
-  }
-
-  .site:not(.site--home) .menu__link:hover .menu__line,
-  .site:not(.site--home) .menu__link:focus-visible .menu__line,
-  .site:not(.site--home) .menu__link.active .menu__line {
+  .site:not(.site--home) .menu__link .menu__line {
     width: 100%;
   }
 
@@ -498,7 +527,8 @@ a:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .menu__line,
-  .menu__label {
+  .menu__label,
+  .menu__label::before {
     transition: none;
   }
 }
