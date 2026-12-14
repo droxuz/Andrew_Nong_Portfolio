@@ -1,6 +1,8 @@
-// Underground, caverns and underworld scenes.
-import { BIOMES } from "./model";
-import { T, rng, offscreen, makeGrid, at, put, paintGrid, noise1d } from "./pixel";
+// Underground, caverns and underworld scenes. All three share one material table, so the
+// tiles near a boundary can take on the neighbouring layer's materials and the layers blend.
+import { BIOMES, mix } from "./model";
+import { T, rng, offscreen, makeGrid, at, put, paintGrid, noise1d, noise2d } from "./pixel";
+import { carveNetwork, crossings, SHAFT } from "./caves";
 
 const ORE = {
   copper: ["#C8763F", "#E59A5E", "#9A5A2E"],
@@ -13,28 +15,30 @@ const ORE = {
   hellstone: ["#B33E28", "#F07040", "#7A2418"],
 };
 
-function noise2d(rand, cols, rows, scale) {
-  const lc = Math.ceil(cols / scale) + 2, lr = Math.ceil(rows / scale) + 2;
-  const lat = Array.from({ length: lc * lr }, rand);
-  return (c, r) => {
-    const x = c / scale, y = r / scale;
-    const i = Math.floor(x), j = Math.floor(y);
-    const fx = x - i, fy = y - j;
-    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-    const v = (a, b) => lat[b * lc + a];
-    const top = v(i, j) * (1 - sx) + v(i + 1, j) * sx;
-    const bot = v(i, j + 1) * (1 - sx) + v(i + 1, j + 1) * sx;
-    return top * (1 - sy) + bot * sy;
-  };
+const M = { air: 0, soil: 1, stone: 2, cave: 3, copper: 4, iron: 5, silver: 6, gold: 7, ruby: 8, sapphire: 9, ash: 10, hellstone: 11 };
+const materials = (b) => [null, b.soil, b.stone, b.cave, ORE.copper, ORE.iron, ORE.silver, ORE.gold, ORE.ruby, ORE.sapphire, ORE.ash, ORE.hellstone];
+
+const BLEND_ROWS = 8; // rows on each side of a boundary where the two layers mix
+const HELL_WALL = "#1A0608"; // the underworld sky's darkest colour, behind tunnels that reach it
+
+// A grid one tile wider and taller than the canvas, plus the last row the canvas shows.
+function layerGrid(w, h) {
+  return { ...makeGrid(Math.ceil(w / T) + 1, Math.ceil(h / T) + 1), bottomRow: Math.ceil(h / T) - 1 };
 }
 
-// Darken toward the bottom so each layer meets the next at the same brightness.
-function shadeByDepth(ctx, w, h, from, to) {
-  const g = ctx.createLinearGradient(0, 0, 0, h);
+// 0 above the bottom blend band, rising to 1 at the layer's bottom edge.
+const towardBottom = (g, r) => Math.max(0, Math.min(1, (r - (g.bottomRow - BLEND_ROWS)) / BLEND_ROWS));
+
+// Darken toward `span` px down so each layer meets the next at the same brightness.
+// With `atop`, only drawn pixels darken, for layers that leave the sky showing.
+function shadeByDepth(ctx, w, h, from, to, span = h, atop = false) {
+  const g = ctx.createLinearGradient(0, 0, 0, span);
   g.addColorStop(0, `rgba(0,0,0,${from})`);
   g.addColorStop(1, `rgba(0,0,0,${to})`);
+  if (atop) ctx.globalCompositeOperation = "source-atop";
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = "source-over";
 }
 
 function sprinkleOre(g, rand, solid, ores, clusters) {
@@ -48,28 +52,41 @@ function sprinkleOre(g, rand, solid, ores, clusters) {
   }
 }
 
+// Near a layer's top or bottom edge, swap solid tiles for the neighbouring layer's materials
+// in noisy clumps: about half of them at the edge, thinning to none `band` rows in. The layer
+// across the boundary does the same in reverse, so the two fade into each other.
+function blendEdge(g, rand, edge, band, pick) {
+  const n = noise2d(rand, g.cols, g.rows, 3);
+  for (let r = 0; r < g.rows; r++) {
+    const d = Math.max(0, edge === "top" ? r : g.bottomRow - r);
+    if (d >= band) continue;
+    const p = 0.5 * (1 - d / band);
+    for (let c = 0; c < g.cols; c++) if (at(g, c, r) > 0 && n(c, r) * 0.75 + rand() * 0.25 < p) put(g, c, r, pick());
+  }
+}
+
+function carve(g, plan) {
+  const { open, rooms } = carveNetwork({ cols: g.cols, rows: g.rows, bottomRow: g.bottomRow, ...plan });
+  open.forEach((v, i) => { if (v) g.cells[i] = M.air; });
+  return rooms;
+}
+
 export function buildUnderground(w, h, biomeId) {
   const b = BIOMES[biomeId];
   const rand = rng(301 + biomeId.length);
-  const g = makeGrid(Math.ceil(w / T) + 1, Math.ceil(h / T) + 1);
+  const g = layerGrid(w, h);
+  const [mouth, deep] = crossings(biomeId, g.cols);
   const n = noise2d(rand, g.cols, g.rows, 7);
   for (let r = 0; r < g.rows; r++)
-    for (let c = 0; c < g.cols; c++) {
-      const depth = r / g.rows;
-      put(g, c, r, n(c, r) > 0.62 - depth * 0.25 ? 2 : 1);
-    }
-  // Worm tunnels, kept away from the very top so the surface reads as solid ground.
-  for (let k = 0; k < Math.max(3, g.cols / 14); k++) {
-    let c = rand() * g.cols, r = 6 + rand() * (g.rows - 8), a = rand() * Math.PI * 2;
-    for (let i = 0; i < 70; i++) {
-      for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 0; dr++) put(g, Math.round(c) + dc, Math.round(r) + dr, 0);
-      a += (rand() - 0.5) * 0.7; c += Math.cos(a); r += Math.sin(a) * 0.5;
-      if (r < 6) r = 6;
-    }
-  }
-  sprinkleOre(g, rand, (m) => m === 1 || m === 2, [3, 4], Math.round((g.cols * g.rows) / 70));
+    for (let c = 0; c < g.cols; c++) put(g, c, r, n(c, r) > 0.62 - (r / g.rows) * 0.25 ? M.stone : M.soil);
+  carve(g, {
+    seed: 302 + biomeId.length, entries: mouth, exits: deep,
+    chambers: Math.max(2, Math.round(g.cols / 45)), tunnel: [1.2, 2.3], room: [3.5, 5.5], barriers: Math.round(g.cols / 6),
+  });
+  blendEdge(g, rand, "bottom", BLEND_ROWS, () => M.cave);
+  sprinkleOre(g, rand, (m) => m === M.soil || m === M.stone, [M.copper, M.iron], Math.round((g.cols * g.rows) / 70));
   const [c, ctx] = offscreen(w, h);
-  paintGrid(ctx, g, [null, b.soil, b.stone, ORE.copper, ORE.iron], b.soilWall, 41);
+  paintGrid(ctx, g, materials(b), (r) => mix(b.soilWall, b.caveWall, towardBottom(g, r)), 41);
   shadeByDepth(ctx, w, h, 0, 0.32);
   return { base: c };
 }
@@ -77,29 +94,25 @@ export function buildUnderground(w, h, biomeId) {
 export function buildCaverns(w, h, biomeId) {
   const b = BIOMES[biomeId];
   const rand = rng(911 + biomeId.length);
-  const g = makeGrid(Math.ceil(w / T) + 1, Math.ceil(h / T) + 1);
-  for (let i = 0; i < g.cells.length; i++) g.cells[i] = rand() < 0.5 ? 1 : 0;
-  for (let it = 0; it < 5; it++) {
-    const next = new Uint8Array(g.cells.length);
-    for (let r = 0; r < g.rows; r++)
-      for (let c = 0; c < g.cols; c++) {
-        let n = 0;
-        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (at(g, c + dc, r + dr) !== 0) n++;
-        next[r * g.cols + c] = n >= 5 ? 1 : 0;
-      }
-    g.cells = next;
-  }
-  for (let c = 0; c < g.cols; c++) for (let r = 0; r < 3; r++) put(g, c, r, 1);
-  sprinkleOre(g, rand, (m) => m === 1, [2, 3, 4, 5], Math.round((g.cols * g.rows) / 60));
+  const g = layerGrid(w, h);
+  const [, deep, vents] = crossings(biomeId, g.cols);
+  g.cells.fill(M.cave);
+  carve(g, {
+    seed: 912 + biomeId.length, entries: deep, exits: vents,
+    chambers: Math.max(4, Math.round(g.cols / 18)), tunnel: [1.8, 3.6], room: [5, 9], barriers: Math.round(g.cols / 4),
+  });
+  blendEdge(g, rand, "top", BLEND_ROWS, () => (rand() < 0.7 ? M.stone : M.soil));
+  blendEdge(g, rand, "bottom", BLEND_ROWS, () => (rand() < 0.88 ? M.ash : M.hellstone));
+  sprinkleOre(g, rand, (m) => m === M.cave, [M.silver, M.gold, M.ruby, M.sapphire], Math.round((g.cols * g.rows) / 60));
 
   const [base, ctx] = offscreen(w, h);
-  paintGrid(ctx, g, [null, b.cave, ORE.silver, ORE.gold, ORE.ruby, ORE.sapphire], b.caveWall, 77);
+  paintGrid(ctx, g, materials(b), (r) => mix(b.caveWall, HELL_WALL, towardBottom(g, r)), 77);
 
   const torches = [];
   for (let r = 1; r < g.rows - 1; r++)
     for (let c = 0; c < g.cols; c++) {
       const air = at(g, c, r) === 0;
-      if (air && at(g, c, r + 1) > 0 && at(g, c, r - 1) === 0 && rand() < 0.05) torches.push({ x: c * T + 3, y: (r + 1) * T, p: rand() * 6 });
+      if (air && at(g, c, r + 1) > 0 && at(g, c, r - 1) === 0 && rand() < 0.06) torches.push({ x: c * T + 3, y: (r + 1) * T, p: rand() * 6 });
       // Hanging growth from cave ceilings.
       if (air && at(g, c, r - 1) > 0 && rand() < 0.35) {
         if (biomeId === "jungle") {
@@ -134,7 +147,8 @@ export function frameCaverns(ctx, s, t) {
   });
 }
 
-export function buildUnderworld(w, h) {
+export function buildUnderworld(w, h, biomeId) {
+  const b = BIOMES[biomeId];
   const rand = rng(666);
   const [sky, sctx] = offscreen(1, h);
   for (let y = 0; y < h; y++) {
@@ -143,24 +157,34 @@ export function buildUnderworld(w, h) {
     sctx.fillStyle = `rgb(${r},${gg},${bb})`;
     sctx.fillRect(0, y, 1, 1);
   }
-  const g = makeGrid(Math.ceil(w / T) + 1, Math.ceil(h / T) + 1);
+  const g = layerGrid(w, h);
+  const [, , vents] = crossings(biomeId, g.cols);
   const ceil = noise1d(rand, g.cols, 6);
-  for (let c = 0; c < g.cols; c++) {
-    const depth = 3 + Math.round(ceil[c] * 6);
-    for (let r = 0; r < depth; r++) put(g, c, r, 1);
-  }
+  const ceilingRows = (c) => 3 + Math.round(ceil[c] * 6);
+  for (let c = 0; c < g.cols; c++) for (let r = 0; r < ceilingRows(c); r++) put(g, c, r, M.ash);
+  // Tunnels from the caverns break through the ceiling, flaring where they open into the sky.
+  vents.forEach((x) => {
+    for (let c = x - SHAFT - 2; c <= x + SHAFT + 2; c++) {
+      if (c < 0 || c >= g.cols) continue;
+      const flare = Math.abs(c - x) - SHAFT;
+      for (let r = flare <= 0 ? 0 : ceilingRows(c) - flare * 2; r < ceilingRows(c); r++) put(g, c, r, M.air);
+    }
+  });
   // Ash islands hang in the lower third, clear of the content column's middle.
   for (let k = 0; k < Math.max(2, g.cols / 22); k++) {
     const cx = Math.floor(rand() * g.cols), cy = Math.floor(g.rows * (0.55 + rand() * 0.2));
     const half = 3 + Math.floor(rand() * 5);
     for (let dc = -half; dc <= half; dc++) {
       const depth = Math.max(1, Math.round((half - Math.abs(dc)) * 0.6));
-      for (let dr = 0; dr < depth; dr++) put(g, cx + dc, cy + dr, 1);
+      for (let dr = 0; dr < depth; dr++) put(g, cx + dc, cy + dr, M.ash);
     }
   }
-  sprinkleOre(g, rand, (m) => m === 1, [2], Math.round(g.cols / 2));
+  blendEdge(g, rand, "top", 5, () => M.cave);
+  sprinkleOre(g, rand, (m) => m === M.ash, [M.hellstone], Math.round(g.cols / 2));
   const [land, lctx] = offscreen(w, h);
-  paintGrid(lctx, g, [null, ORE.ash, ORE.hellstone], null, 13);
+  paintGrid(lctx, g, materials(b), null, 13);
+  // The ceiling starts as dark as the caverns end, and brightens toward the lava glow.
+  shadeByDepth(lctx, w, h, 0.5, 0, 10 * T, true);
   const embers = Array.from({ length: Math.round(w * 0.12) }, () => ({ x: rand() * w, y: rand() * h, v: 0.5 + rand(), p: rand() * 6 }));
   return { sky, land, embers, lavaTop: h - 5 * T, last: 0 };
 }

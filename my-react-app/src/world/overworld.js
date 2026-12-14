@@ -1,14 +1,16 @@
 // The sky and the surface: one tall canvas, so the sky runs unbroken down to the ground.
 import { BIOMES, mix } from "./model";
 import {
-  T, rng, noise1d, offscreen, makeGrid, put, paintGrid,
+  T, rng, noise1d, offscreen, makeGrid, at, put, paintGrid,
   makeTree, drawTrunk, drawCactus, makeCloud, drawSun, drawMoon,
 } from "./pixel";
+import { crossings, SHAFT } from "./caves";
 
 export const GROUND_ROWS = 14; // tiles of terrain at the bottom of the overworld
 export const SPAWN_ROWS = 9; // ground height under the player, in tiles
 
 const PARTICLES = { rain: 320, snow: 240, sand: 140, leaves: 26, fireflies: 34 };
+const MOUTH_DEPTH = 3; // tiles that rain and snow fall into the cave mouth before vanishing
 
 export function buildOverworld(w, h, biomeId, heroH) {
   const biome = BIOMES[biomeId];
@@ -32,8 +34,39 @@ export function buildOverworld(w, h, biomeId, heroH) {
       put(g, c, r, m);
     }
   }
+  // The cave mouth: a shaft down to the underground, flared at the lip, at the column where
+  // the underground's network starts.
+  const mouth = crossings(biomeId, cols)[0][0];
+  for (let c = mouth - SHAFT - 1; c <= mouth + SHAFT + 1; c++) {
+    const lip = Math.abs(c - mouth) > SHAFT;
+    for (let r = surfaceRow[c]; r < (lip ? surfaceRow[c] + 2 : GROUND_ROWS); r++) put(g, c, r, 0);
+  }
+  const groundRow = surfaceRow.map((top, c) => {
+    let r = top;
+    while (r < GROUND_ROWS && !at(g, c, r)) r++;
+    return r;
+  });
+  const isOpen = (c) => groundRow[c] !== surfaceRow[c];
+
   const [terrain, tctx] = offscreen(w, GROUND_ROWS * T);
   paintGrid(tctx, g, [null, biome.top, biome.soil, biome.stone], null, 11, true);
+  // Below the natural surface the shaft shows a dirt wall, not the sky behind the hills.
+  tctx.globalCompositeOperation = "destination-over";
+  tctx.fillStyle = biome.soilWall;
+  for (let c = mouth - SHAFT - 1; c <= mouth + SHAFT + 1; c++) tctx.fillRect(c * T, (surfaceRow[c] + 1) * T, T, GROUND_ROWS * T);
+  tctx.globalCompositeOperation = "source-over";
+
+  // The ground border: weather lands on the first solid tile of each column, and is clipped to the
+  // sky above it, so nothing falls through the terrain. Into the mouth it falls a few tiles further.
+  const floor = groundRow.map((r, c) => gridTop + Math.min(r, surfaceRow[c] + MOUTH_DEPTH) * T);
+  const skyClip = new Path2D();
+  skyClip.moveTo(0, 0);
+  skyClip.lineTo(w, 0);
+  for (let c = cols - 1; c >= 0; c--) {
+    skyClip.lineTo(Math.min(w, (c + 1) * T), floor[c]);
+    skyClip.lineTo(c * T, floor[c]);
+  }
+  skyClip.closePath();
 
   // Grass blades hang over the edge of top tiles in green biomes.
   const tufts = [];
@@ -41,6 +74,7 @@ export function buildOverworld(w, h, biomeId, heroH) {
   if (biomeId === "forest" || biomeId === "jungle") {
     for (let x = 0; x < w; x++) {
       const c = Math.floor(x / T);
+      if (isOpen(c)) continue;
       if (rand() < 0.45) {
         const tall = biomeId === "jungle" ? 2 + Math.floor(rand() * 6) : 1 + Math.floor(rand() * 3);
         tufts.push({ x, y: surfaceRow[c] * T, h: tall, color: rand() < 0.5 ? biome.top[2] : biome.top[1], phase: rand() * 6 });
@@ -56,6 +90,7 @@ export function buildOverworld(w, h, biomeId, heroH) {
   }
   if (biomeId === "desert") {
     for (let x = 6; x < w; x += 9 + Math.floor(rand() * 30)) {
+      if (isOpen(Math.floor(x / T))) continue;
       const y = surfaceRow[Math.floor(x / T)] * T;
       tctx.fillStyle = "#9C7A3E";
       tctx.fillRect(x, y - 2, 1, 2); tctx.fillRect(x - 1, y - 3, 1, 1); tctx.fillRect(x + 1, y - 4, 1, 2);
@@ -85,7 +120,7 @@ export function buildOverworld(w, h, biomeId, heroH) {
   const gap = biomeId === "jungle" ? 26 : biomeId === "desert" ? 54 : 30;
   while (x < w - 6) {
     const c = Math.floor(x / T);
-    if (Math.abs(c - spawnCol) > 5) {
+    if (Math.abs(c - spawnCol) > 5 && Math.abs(c - mouth) > SHAFT + 3) {
       const groundY = surfaceRow[c] * T;
       if (biome.tree === "cactus") drawCactus(hctx, x, gridTop + groundY, rand);
       else {
@@ -110,12 +145,16 @@ export function buildOverworld(w, h, biomeId, heroH) {
   }));
   const parts = {};
   Object.entries(PARTICLES).forEach(([k, count]) => {
-    parts[k] = Array.from({ length: Math.round((count * w) / 720) }, () => ({
-      x: rand() * w, y: rand() * h, v: 0.6 + rand() * 0.8, p: rand() * 6,
-    }));
+    parts[k] = Array.from({ length: Math.round((count * w) / 720) }, () => {
+      const x = rand() * w;
+      return { x, y: rand() * floor[Math.floor(x / T)], v: 0.6 + rand() * 0.8, p: rand() * 6 };
+    });
   });
 
-  return { w, h, heroH, gridTop, terrain, hills, land: offscreen(w, h)[1], trees, tufts, clouds, stars, parts, biomeId, skyKey: "", sky: null, last: 0, flash: 0 };
+  return {
+    w, h, heroH, gridTop, terrain, hills, land: offscreen(w, h)[1], trees, tufts, clouds, stars, parts, biomeId,
+    floor, skyClip, splashes: [], settled: [], skyKey: "", sky: null, last: 0, flash: 0,
+  };
 }
 
 function skyLayer(s, top, bottom) {
@@ -195,24 +234,51 @@ export function frameOverworld(ctx, s, t, world) {
   }
   ctx.drawImage(land.canvas, 0, 0);
 
+  // Weather lives above the ground border: particles that reach it land, and the clip keeps
+  // streaks and drifting bits from drawing over the terrain.
   const P = s.parts;
+  const floorAt = (x) => s.floor[Math.max(0, Math.min(s.floor.length - 1, Math.floor(x / T)))];
+  ctx.save();
+  ctx.clip(s.skyClip);
   if (weather.kind === "rain" || weather.kind === "storm") {
     const slant = wind * 0.7;
     ctx.fillStyle = "rgba(170,200,255,0.65)";
     P.rain.forEach((d) => {
       d.y += dt * 230 * d.v; d.x += dt * 230 * d.v * slant;
-      if (d.y > h) { d.y = -4; d.x = Math.random() * w; }
       if (d.x > w) d.x -= w;
+      const ground = floorAt(d.x);
+      if (d.y >= ground) {
+        if (s.splashes.length < 200) s.splashes.push({ x: Math.round(d.x), y: ground, age: 0 });
+        d.y = -4 - Math.random() * 30; d.x = Math.random() * w;
+      }
       for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(d.x - i * slant), Math.round(d.y - i), 1, 1);
+    });
+    // Each drop that lands throws two droplets up and out for a moment.
+    ctx.fillStyle = "rgba(190,215,255,0.8)";
+    s.splashes = s.splashes.filter((sp) => (sp.age += dt) < 0.28);
+    s.splashes.forEach((sp) => {
+      const k = sp.age / 0.28, rise = Math.round(Math.sin(k * Math.PI) * 3), out = 1 + Math.round(k * 3);
+      ctx.fillRect(sp.x - out, sp.y - 1 - rise, 1, 1);
+      ctx.fillRect(sp.x + out, sp.y - 1 - rise, 1, 1);
     });
   }
   if (weather.kind === "snow") {
     ctx.fillStyle = "rgba(255,255,255,0.9)";
     P.snow.forEach((f) => {
       f.y += dt * 20 * f.v; f.x += dt * (wind * 26 + Math.sin(t + f.p) * 6);
-      if (f.y > h) { f.y = -2; f.x = Math.random() * w; }
       if (f.x > w) f.x -= w;
+      const ground = floorAt(f.x);
+      if (f.y >= ground - 1) {
+        // Flakes rest on the ground for a few seconds before melting away.
+        if (s.settled.length < 500) s.settled.push({ x: Math.round(f.x), y: ground - 1, life: 1 });
+        f.y = -2 - Math.random() * 20; f.x = Math.random() * w;
+      }
       ctx.fillRect(Math.round(f.x), Math.round(f.y), f.v > 1.1 ? 2 : 1, f.v > 1.1 ? 2 : 1);
+    });
+    s.settled = s.settled.filter((fl) => (fl.life -= dt * 0.3) > 0);
+    s.settled.forEach((fl) => {
+      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.95, fl.life * 1.5).toFixed(2)})`;
+      ctx.fillRect(fl.x, fl.y, 1, 1);
     });
   }
   if (s.biomeId === "desert" && weather.windKmh > 8) {
@@ -227,7 +293,7 @@ export function frameOverworld(ctx, s, t, world) {
   if (s.biomeId === "forest" && weather.windKmh > 10 && weather.kind !== "snow") {
     P.leaves.forEach((l, i) => {
       l.x += dt * (12 + weather.windKmh) * l.v; l.y += dt * 9 * l.v + Math.sin(t * 2 + l.p) * 0.3;
-      if (l.x > w || l.y > h) { l.x = -2; l.y = s.gridTop - 140 + Math.random() * 120; }
+      if (l.x > w || l.y >= floorAt(l.x)) { l.x = -2; l.y = s.gridTop - 140 + Math.random() * 120; }
       ctx.fillStyle = i % 3 ? "#5CB247" : "#D9A33A";
       ctx.fillRect(Math.round(l.x), Math.round(l.y), 2, 1);
     });
@@ -243,6 +309,7 @@ export function frameOverworld(ctx, s, t, world) {
       ctx.fillRect(Math.round(fx) - 1, Math.round(fy) - 1, 3, 3);
     });
   }
+  ctx.restore();
 
   if (weather.kind === "storm") {
     if (s.flash <= 0 && Math.random() < dt * 0.12) s.flash = 1;

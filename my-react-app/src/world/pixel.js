@@ -25,6 +25,21 @@ export function noise1d(rand, n, scale) {
   });
 }
 
+export function noise2d(rand, cols, rows, scale) {
+  const lc = Math.ceil(cols / scale) + 2, lr = Math.ceil(rows / scale) + 2;
+  const lat = Array.from({ length: lc * lr }, rand);
+  return (c, r) => {
+    const x = c / scale, y = r / scale;
+    const i = Math.floor(x), j = Math.floor(y);
+    const fx = x - i, fy = y - j;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const v = (a, b) => lat[b * lc + a];
+    const top = v(i, j) * (1 - sx) + v(i + 1, j) * sx;
+    const bot = v(i, j + 1) * (1 - sx) + v(i + 1, j + 1) * sx;
+    return top * (1 - sy) + bot * sy;
+  };
+}
+
 export function offscreen(w, h) {
   const c = document.createElement("canvas");
   c.width = Math.max(1, w);
@@ -47,19 +62,21 @@ export function makeGrid(cols, rows) {
 export const at = (g, c, r) => (c < 0 || r < 0 || c >= g.cols || r >= g.rows ? -1 : g.cells[r * g.cols + c]);
 export const put = (g, c, r, m) => { if (c >= 0 && r >= 0 && c < g.cols && r < g.rows) g.cells[r * g.cols + c] = m; };
 
-// Paint a grid. mats[i] = [base, speck, speck]; wall = colour behind air or null.
+// Paint a grid. mats[i] = [base, speck, speck]; wall = colour behind air, a function of the row, or null.
 // Out-of-bounds counts as solid, except above the grid when openTop is set.
 export function paintGrid(ctx, g, mats, wall, seed, openTop = false) {
   const rand = rng(seed);
+  const wallAt = typeof wall === "function" ? wall : () => wall;
   for (let r = 0; r < g.rows; r++) {
+    const rowWall = wallAt(r);
     for (let c = 0; c < g.cols; c++) {
       const m = at(g, c, r);
       const x = c * T, y = r * T;
       if (m === 0) {
-        if (wall) {
-          ctx.fillStyle = wall;
+        if (rowWall) {
+          ctx.fillStyle = rowWall;
           ctx.fillRect(x, y, T, T);
-          ctx.fillStyle = darker(wall, 0.18);
+          ctx.fillStyle = darker(rowWall, 0.18);
           ctx.fillRect(x + Math.floor(rand() * 6), y + Math.floor(rand() * 6), 2, 1);
         }
         continue;
@@ -83,7 +100,7 @@ export function paintGrid(ctx, g, mats, wall, seed, openTop = false) {
       if (lf) ctx.fillRect(x, y, 1, T);
       if (rt) ctx.fillRect(x + T - 1, y, 1, T);
       const clear = (cx, cy) => {
-        if (wall) { ctx.fillStyle = wall; ctx.fillRect(cx, cy, 2, 2); } else ctx.clearRect(cx, cy, 2, 2);
+        if (rowWall) { ctx.fillStyle = rowWall; ctx.fillRect(cx, cy, 2, 2); } else ctx.clearRect(cx, cy, 2, 2);
         ctx.fillStyle = edge;
       };
       if (up && lf) clear(x, y);

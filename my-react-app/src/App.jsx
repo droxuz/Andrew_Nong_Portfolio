@@ -208,7 +208,7 @@ export default function App() {
         </section>
 
         <section id="underworld" className="layer layer--underworld">
-          <Scene buildKey="hell" build={buildUnderworld} frame={frameUnderworld} />
+          <Scene buildKey={`hell-${biome}`} build={(w, h) => buildUnderworld(w, h, biome)} frame={frameUnderworld} />
           <div className="slab content">
             <h2>Contact</h2>
             <p>You’ve reached the bottom of the world. Say hello.</p>
