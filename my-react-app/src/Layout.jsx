@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 import { contacts, pages, profile } from "./content";
+import CopyText from "./CopyText";
 
 export function usePageTitle(title) {
   useEffect(() => {
@@ -37,7 +38,7 @@ export default function Layout() {
 
         <footer className="rail__foot">
           <p>{profile.location}</p>
-          <a href={email.href}>{email.value}</a>
+          <CopyText text={email.value} />
         </footer>
       </aside>
 

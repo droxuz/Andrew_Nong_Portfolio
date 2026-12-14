@@ -11,7 +11,7 @@ OUT = SRC / "web"
 LONG_EDGE = 1400
 PHOTOS = [
     "mslm_snowboarding.jpeg", "porsche_rennsport.jpeg", "good_eats.jpg",
-    "chairlift.jpg", "rc_car.jpeg", "WaterWizard.jpg", "anime_ner_pipeline.png",
+    "chairlift.jpg", "rc_car.jpeg", "WaterWizard.jpg", "anime_ner_pipeline.png", "song_stadium.png",
 ]
 
 OUT.mkdir(exist_ok=True)

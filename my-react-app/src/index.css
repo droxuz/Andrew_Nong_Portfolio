@@ -402,6 +402,59 @@ a:hover {
   color: var(--muted);
 }
 
+/* Stands in for a screenshot: the stack, one item a line, on the panel colour behind the portrait. */
+.project__card {
+  list-style: none;
+  margin: 0;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  background: #e3e8f6;
+  border-color: transparent;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.project__card li:first-child {
+  color: var(--accent);
+}
+
+.project__links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+/* about: experience */
+
+.job h3 {
+  margin: 20px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.job .job__meta {
+  margin: 2px 0 12px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.job ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.job li + li {
+  margin-top: 6px;
+}
+
 /* contact */
 
 .contacts {
@@ -425,9 +478,37 @@ a:hover {
   color: var(--muted);
 }
 
-.contacts a {
+.contacts a,
+.contacts .copy {
   font-size: 19px;
   overflow-wrap: anywhere;
+}
+
+/* A button that reads as a link, with a quiet hint that turns into a confirmation. */
+.copy {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.copy__text {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.copy:hover .copy__text {
+  text-decoration-thickness: 2px;
+}
+
+.copy__hint {
+  margin-left: 10px;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 /* ---------- small screens ---------- */

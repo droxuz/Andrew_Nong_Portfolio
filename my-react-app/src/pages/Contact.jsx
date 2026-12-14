@@ -1,4 +1,5 @@
 import { contacts } from "../content";
+import CopyText from "../CopyText";
 import { usePageTitle } from "../Layout";
 
 export default function Contact() {
@@ -11,7 +12,7 @@ export default function Contact() {
         {contacts.map((c) => (
           <li key={c.label}>
             <span className="contacts__label">{c.label}</span>
-            <a href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer">{c.value}</a>
+            {c.href ? <a href={c.href} target="_blank" rel="noreferrer">{c.value}</a> : <CopyText text={c.value} />}
           </li>
         ))}
       </ul>
