@@ -1,13 +1,615 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+:root {
+  --paper: #f5f6f8;
+  --white: #ffffff;
+  --ink: #18212e;
+  --muted: #5a6574;
+  --rule: #d8dde4;
+  --accent: #2d55e0;
+
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  padding: 8px 14px;
+  background: var(--white);
+  z-index: 10;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+/* ---------- frame ---------- */
+
+.site {
+  /* --rail-pad: left padding of the menu column. Each menu line starts at the window edge, runs
+     under its label and --line-tail past the widest one, and reaches --line-reach further when
+     its item is hovered or current. */
+  --rail-pad: 40px;
+  --line-tail: 40px;
+  --line-reach: 32px;
+  --tilt: -12deg;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.site--home {
+  --rail-pad: 64px;
+  --line-tail: 72px;
+  --line-reach: 64px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+}
+
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  padding: 48px 32px 40px var(--rail-pad);
+  border-right: 1px solid var(--rail-border, var(--rule));
+}
+
+.site--home .rail {
+  --rail-border: transparent;
+  padding-top: 64px;
+  padding-bottom: 56px;
+}
+
+.rail__name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.site--home .rail__name {
+  font-size: 22px;
+}
+
+.rail__role {
+  margin: 6px 0 0;
+  max-width: 230px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.site--home .rail__role {
+  max-width: 340px;
+  font-size: 17px;
+}
+
+.rail__foot {
+  margin-top: auto;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.rail__foot p {
+  margin: 0;
+}
+
+/* ---------- menu: a line under every item, a slanted highlight on the chosen one ---------- */
+
+.menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  /* As wide as the widest item, so every line ends at the same point. */
+  width: fit-content;
+}
+
+.site--home .menu {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.site--home .menu ul {
+  gap: 32px;
+}
+
+.menu__link {
+  position: relative;
+  display: block;
+  margin-left: calc(-1 * var(--rail-pad));
+  padding: 4px var(--line-tail) 10px var(--rail-pad);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.menu__label {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+  font-size: 18px;
+  font-weight: 500;
+  transition: color 160ms;
+}
+
+/* The highlight: a slanted block that wipes in behind the label. */
+.menu__label::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -0.3em;
+  background: var(--accent);
+  transform: skewX(var(--tilt)) scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.menu__hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.menu__line {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--rule);
+  transition: width 280ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 200ms;
+}
+
+.site--home .menu__label {
+  font-size: clamp(44px, 4.6vw, 68px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.menu__link:hover .menu__label,
+.menu__link:focus-visible .menu__label,
+.menu__link.active .menu__label {
+  color: var(--white);
+}
+
+.menu__link:hover .menu__label::before,
+.menu__link:focus-visible .menu__label::before,
+.menu__link.active .menu__label::before {
+  transform: skewX(var(--tilt)) scaleX(1);
+}
+
+.menu__link:hover .menu__line,
+.menu__link:focus-visible .menu__line,
+.menu__link.active .menu__line {
+  width: calc(100% + var(--line-reach));
+  background: var(--accent);
+}
+
+.menu__link:focus-visible {
+  outline-offset: 6px;
+}
+
+/* ---------- home ---------- */
+
+.portrait {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* A pale slanted panel behind the cutout, echoing the menu highlight. */
+.portrait::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 18%;
+  right: 8%;
+  height: 74%;
+  background: #e3e8f6;
+  transform: skewX(var(--tilt));
+  transform-origin: bottom;
+}
+
+.portrait img {
+  position: relative;
+  width: min(100%, 86vh);
+  height: auto;
+  filter: saturate(0.75);
+}
+
+/* ---------- inner pages ---------- */
+
+.page:focus {
+  outline: none;
+}
+
+.site:not(.site--home) .page {
+  padding: 80px 64px 120px;
+}
+
+.prose {
+  max-width: 680px;
+}
+
+.prose--wide {
+  max-width: 980px;
+}
+
+.prose h1 {
+  margin: 0 0 20px;
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.prose > section > h2 {
+  margin: 64px 0 8px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  margin: 0 0 16px;
+  font-size: 19px;
+  line-height: 1.65;
+  max-width: 64ch;
+}
+
+/* about */
+
+.skills {
+  margin: 0;
+}
+
+.skills__row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.skills dt {
+  font-weight: 600;
+}
+
+.skills dd {
+  margin: 0;
+}
+
+.photos {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 20px;
+}
+
+.photos figure {
+  margin: 0;
+}
+
+.photos img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.photos figcaption {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* projects */
+
+.projects {
+  list-style: none;
+  margin: 40px 0 0;
+  padding: 0;
+}
+
+.project {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 36px;
+  padding: 36px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.project__image {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--white);
+}
+
+.project__body h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.project__body p {
+  margin: 0 0 14px;
+  max-width: 60ch;
+}
+
+.project__body .project__kind {
+  margin: 2px 0 14px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.project__body .project__stack {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* Stands in for a screenshot: the stack, one item a line, on the panel colour behind the portrait. */
+.project__card {
+  list-style: none;
+  margin: 0;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  background: #e3e8f6;
+  border-color: transparent;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.project__card li:first-child {
+  color: var(--accent);
+}
+
+.project__links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+/* about: experience */
+
+.job h3 {
+  margin: 20px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.job .job__meta {
+  margin: 2px 0 12px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.job ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.job li + li {
+  margin-top: 6px;
+}
+
+/* contact */
+
+.contacts {
+  list-style: none;
+  margin: 40px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.contacts li {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 16px;
+  align-items: baseline;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.contacts__label {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.contacts a,
+.contacts .copy {
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+/* A button that reads as a link, with a quiet hint that turns into a confirmation. */
+.copy {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.copy__text {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.copy:hover .copy__text {
+  text-decoration-thickness: 2px;
+}
+
+.copy__hint {
+  margin-left: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 900px) {
+  .site,
+  .site--home {
+    --rail-pad: 24px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .rail {
+    position: static;
+    height: auto;
+    gap: 24px;
+    padding: 24px 24px 20px var(--rail-pad);
+    border-right: 0;
+    border-bottom: 1px solid var(--rail-border, var(--rule));
+  }
+
+  .site--home .rail {
+    --line-tail: 40px;
+    --line-reach: 32px;
+    gap: 40px;
+    padding-top: 32px;
+    padding-bottom: 40px;
+  }
+
+  .site--home .menu__label {
+    font-size: 44px;
+  }
+
+  .site--home .menu ul {
+    gap: 20px;
+  }
+
+  .site--home .rail__foot {
+    margin-top: 0;
+  }
+
+  .portrait {
+    position: relative;
+    height: auto;
+    padding-top: 24px;
+  }
+
+  .portrait img {
+    width: min(100%, 520px);
+  }
+
+  /* Inner pages: the menu becomes one row, each item underlined edge to edge. */
+  .site:not(.site--home) .rail__role,
+  .site:not(.site--home) .rail__foot {
+    display: none;
+  }
+
+  .site:not(.site--home) .menu ul {
+    display: flex;
+    gap: 24px;
+  }
+
+  .site:not(.site--home) .menu__link {
+    margin-left: 0;
+    padding: 4px 0 8px;
+  }
+
+  .site:not(.site--home) .menu__link .menu__line {
+    width: 100%;
+  }
+
+  .site:not(.site--home) .page {
+    padding: 40px 24px 80px;
+  }
+
+  .prose h1 {
+    font-size: 38px;
+  }
+
+  .project {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .skills__row,
+  .contacts li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+@media (max-width: 480px) {
+  .photos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu__line,
+  .menu__label,
+  .menu__label::before {
+    transition: none;
+  }
 }
