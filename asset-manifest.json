@@ -1,34 +1,24 @@
 {
   "files": {
-    "main.css": "/Andrew_Nong_Portfolio/static/css/main.0301e65d.css",
-    "main.js": "/Andrew_Nong_Portfolio/static/js/main.bccb0111.js",
-    "static/js/453.63156b49.chunk.js": "/Andrew_Nong_Portfolio/static/js/453.63156b49.chunk.js",
-    "static/media/porsche_rennsport.jpeg": "/Andrew_Nong_Portfolio/static/media/porsche_rennsport.66e1d49223543b2f2d3d.jpeg",
-    "static/media/rc_car.jpeg": "/Andrew_Nong_Portfolio/static/media/rc_car.a0c260705fd8c9eff749.jpeg",
-    "static/media/WaterWizard.jpg": "/Andrew_Nong_Portfolio/static/media/WaterWizard.5344a2ec7bfc74161633.jpg",
-    "static/media/mslm_snowboarding.jpeg": "/Andrew_Nong_Portfolio/static/media/mslm_snowboarding.b030194c375c27a4452b.jpeg",
-    "static/media/gym_photo.jpeg": "/Andrew_Nong_Portfolio/static/media/gym_photo.5a482dde7c9284b9157d.jpeg",
-    "static/media/anime_ner_pipeline.png": "/Andrew_Nong_Portfolio/static/media/anime_ner_pipeline.f34bc8a55f0eb24d4cec.png",
-    "static/media/good_eats.jpg": "/Andrew_Nong_Portfolio/static/media/good_eats.c2fa67254c72a259c1b0.jpg",
-    "static/media/chairlift.jpg": "/Andrew_Nong_Portfolio/static/media/chairlift.2d2422dd83343fdb4b08.jpg",
-    "static/media/PowderPredictorImage.png": "/Andrew_Nong_Portfolio/static/media/PowderPredictorImage.f45f9d06e339e9016882.png",
-    "static/media/PlatePlan.png": "/Andrew_Nong_Portfolio/static/media/PlatePlan.199bf7c12dad82737baf.png",
+    "main.css": "/Andrew_Nong_Portfolio/static/css/main.2acdcbb1.css",
+    "main.js": "/Andrew_Nong_Portfolio/static/js/main.83da7587.js",
+    "static/media/anime_ner_pipeline.png": "/Andrew_Nong_Portfolio/static/media/anime_ner_pipeline.a6a3b6fd6b407e48c622.png",
+    "static/media/good_eats.jpg": "/Andrew_Nong_Portfolio/static/media/good_eats.27e21ccb121772804ab7.jpg",
+    "static/media/porsche_rennsport.jpg": "/Andrew_Nong_Portfolio/static/media/porsche_rennsport.103eb614150206a8560f.jpg",
+    "static/media/rc_car.jpg": "/Andrew_Nong_Portfolio/static/media/rc_car.c24e1c0a260d8555d4cb.jpg",
+    "static/media/song_stadium.png": "/Andrew_Nong_Portfolio/static/media/song_stadium.450d014708a278a0dade.png",
+    "static/media/chairlift.jpg": "/Andrew_Nong_Portfolio/static/media/chairlift.1f16e24bb9b72b65dc74.jpg",
+    "static/media/WaterWizard.jpg": "/Andrew_Nong_Portfolio/static/media/WaterWizard.b12fe12fd58bdec3aac1.jpg",
+    "static/media/PowderPredictorImage.png": "/Andrew_Nong_Portfolio/static/media/PowderPredictorImage.fd22caa34d019e460926.png",
+    "static/media/mslm_snowboarding.jpg": "/Andrew_Nong_Portfolio/static/media/mslm_snowboarding.bd865fdb51db1850aac5.jpg",
     "static/media/HideoutHelperImage.png": "/Andrew_Nong_Portfolio/static/media/HideoutHelperImage.c23d8c35aa2289f62713.png",
-    "static/media/goldSignature.png": "/Andrew_Nong_Portfolio/static/media/goldSignature.3dc401924214d73df35c.png",
-    "static/media/subset-OptimusPrincepsSemiBold.woff": "/Andrew_Nong_Portfolio/static/media/subset-OptimusPrincepsSemiBold.06ef06a196ad2886807f.woff",
-    "static/media/subset-OptimusPrinceps.woff": "/Andrew_Nong_Portfolio/static/media/subset-OptimusPrinceps.c6f5e029d64d6ec4783e.woff",
-    "static/media/subset-OptimusPrincepsSemiBold.woff2": "/Andrew_Nong_Portfolio/static/media/subset-OptimusPrincepsSemiBold.08f151240a4d3fb8369a.woff2",
-    "static/media/subset-OptimusPrinceps.woff2": "/Andrew_Nong_Portfolio/static/media/subset-OptimusPrinceps.5f979cae721eac6dc8a2.woff2",
-    "static/media/google_gmail_icon.svg": "/Andrew_Nong_Portfolio/static/media/google_gmail_icon.924e08c614c6d1ce1dd41da4f72bf91d.svg",
-    "static/media/linkedin-icon.svg": "/Andrew_Nong_Portfolio/static/media/linkedin-icon.34ac7d199389f110d4c3715aa2fdf456.svg",
-    "static/media/github-mark-white.svg": "/Andrew_Nong_Portfolio/static/media/github-mark-white.97ed8e7eef60d61ca469881dd6f34511.svg",
+    "static/media/portrait_cutout.webp": "/Andrew_Nong_Portfolio/static/media/portrait_cutout.40c9e7af6f5dd4531146.webp",
     "index.html": "/Andrew_Nong_Portfolio/index.html",
-    "main.0301e65d.css.map": "/Andrew_Nong_Portfolio/static/css/main.0301e65d.css.map",
-    "main.bccb0111.js.map": "/Andrew_Nong_Portfolio/static/js/main.bccb0111.js.map",
-    "453.63156b49.chunk.js.map": "/Andrew_Nong_Portfolio/static/js/453.63156b49.chunk.js.map"
+    "main.2acdcbb1.css.map": "/Andrew_Nong_Portfolio/static/css/main.2acdcbb1.css.map",
+    "main.83da7587.js.map": "/Andrew_Nong_Portfolio/static/js/main.83da7587.js.map"
   },
   "entrypoints": [
-    "static/css/main.0301e65d.css",
-    "static/js/main.bccb0111.js"
+    "static/css/main.2acdcbb1.css",
+    "static/js/main.83da7587.js"
   ]
 }
